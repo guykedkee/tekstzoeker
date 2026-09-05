@@ -8,7 +8,7 @@ const formatDate = value => Number.isNaN(Date.parse(value)) ? '' : new Intl.Date
 
 async function loadSources() {
   sources = await fetch('/api/sources').then(response => response.json());
-  sourceBox.innerHTML = sources.map(source => `<label><input checked type="checkbox" value="${source.id}"><span>${source.name}</span><small>${source.country} · ${source.note}</small></label>`).join('');
+  sourceBox.innerHTML = sources.map(source => `<label><input checked type="checkbox" value="${source.id}"><span>${source.name}</span><small>${source.country} · ${source.category} · ${source.note}</small></label>`).join('');
 }
 
 function render(articles) {
@@ -16,7 +16,7 @@ function render(articles) {
   const template = document.querySelector('#article');
   articles.forEach(article => {
     const node = template.content.cloneNode(true);
-    node.querySelector('.meta').textContent = `${article.source.name} · ${article.source.country}`;
+    node.querySelector('.meta').textContent = `${article.source.name} · ${article.source.country} · ${article.wordCount ? `± ${article.wordCount.toLocaleString('nl-BE')} woorden` : 'lengte niet verifieerbaar'}`;
     const link = node.querySelector('a'); link.href = article.url; link.textContent = article.title;
     node.querySelector('p').textContent = escape(article.excerpt);
     node.querySelector('time').textContent = formatDate(article.published);
@@ -27,11 +27,12 @@ function render(articles) {
 document.querySelector('#search-form').addEventListener('submit', async event => {
   event.preventDefault();
   const query = document.querySelector('#query').value.trim();
+  const minWords = document.querySelector('#min-words').value;
   const selected = [...sourceBox.querySelectorAll('input:checked')].map(input => input.value);
   if (!selected.length) return status.textContent = 'Kies minstens één bron.';
   status.textContent = `Zoekt in ${selected.length} bronnen…`; results.replaceChildren();
   try {
-    const data = await fetch(`/api/search?q=${encodeURIComponent(query)}&sources=${selected.join(',')}`).then(response => response.json());
+    const data = await fetch(`/api/search?q=${encodeURIComponent(query)}&sources=${selected.join(',')}&minWords=${minWords}`).then(response => response.json());
     render(data.articles);
     status.textContent = data.articles.length ? `${data.articles.length} resultaten uit ${data.searched} bronnen. Klik door naar het originele artikel.` : 'Geen resultaten gevonden. Probeer een ruimere zoekterm.';
   } catch { status.textContent = 'Zoeken lukte niet. Probeer het opnieuw.'; }

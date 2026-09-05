@@ -29,6 +29,19 @@ async function search(query, picked) {
   return parseFeed(await response.text(), picked);
 }
 
+function plainText(html) {
+  const preferred = html.match(/<article[^>]*>([\s\S]*?)<\/article>/i)?.[1] || html.match(/<main[^>]*>([\s\S]*?)<\/main>/i)?.[1] || '';
+  return decode(preferred.replace(/<script[\s\S]*?<\/script>|<style[\s\S]*?<\/style>|<[^>]+>/gi, ' ')).replace(/\s+/g, ' ').trim();
+}
+
+async function measure(article) {
+  try {
+    const response = await fetch(article.url, { headers: { 'User-Agent': 'TekstZoeker/1.0 (educational search)' }, signal: AbortSignal.timeout(6_000), redirect: 'follow' });
+    const text = plainText(await response.text());
+    return { ...article, url: response.url, wordCount: text ? text.split(/\s+/).length : null };
+  } catch { return { ...article, wordCount: null }; }
+}
+
 const server = http.createServer(async (request, response) => {
   const url = new URL(request.url, `http://${request.headers.host}`);
   if (url.pathname === '/api/sources') return response.end(JSON.stringify(sources));
@@ -36,10 +49,13 @@ const server = http.createServer(async (request, response) => {
     const query = url.searchParams.get('q')?.trim();
     if (!query) return response.writeHead(400).end(JSON.stringify({ error: 'Geef een zoekterm op.' }));
     const picked = selectedSources(url.searchParams.get('sources'));
+    const minWords = Math.max(0, Number(url.searchParams.get('minWords')) || 900);
     const results = await Promise.allSettled(picked.map(source => search(query, source)));
-    const articles = results.flatMap(result => result.status === 'fulfilled' ? result.value : []);
+    const candidates = results.flatMap(result => result.status === 'fulfilled' ? result.value.slice(0, 6) : []);
+    const measured = await Promise.all(candidates.map(measure));
+    const articles = measured.filter(article => article.wordCount === null || article.wordCount >= minWords);
     articles.sort((a, b) => Date.parse(b.published) - Date.parse(a.published));
-    return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify({ articles, searched: picked.length }));
+    return response.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' }).end(JSON.stringify({ articles, searched: picked.length, minWords }));
   }
   try {
     const path = url.pathname === '/' ? '/index.html' : url.pathname;
