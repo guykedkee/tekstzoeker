@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width,initial-scale=1">
+    <title>TekstZoeker</title>
+    <link rel="stylesheet" href="/style.css">
+  </head>
+  <body>
+    <main>
+      <header><p class="kicker">BELGIË + NEDERLAND</p><h1>TekstZoeker</h1><p>Doorzoek kwaliteitsjournalistiek, zonder de originele bron uit het oog te verliezen.</p></header>
+      <form id="search-form"><input id="query" type="search" placeholder="Zoek bijvoorbeeld: woonbeleid, Gaza, artificiële intelligentie" autofocus required><button>Zoeken</button></form>
+      <section class="filters"><div class="filter-head"><h2>Bronnen</h2><button type="button" class="quiet" id="select-all">Alles</button></div><div id="sources"></div></section>
+      <p id="status" aria-live="polite">Kies een onderwerp om te beginnen.</p>
+      <section id="results" aria-live="polite"></section>
+    </main>
+    <template id="article"><article><div class="meta"></div><h2><a target="_blank" rel="noreferrer"></a></h2><p></p><time></time></article></template>
+    <script src="/app.js"></script>
+  </body>
+</html>
