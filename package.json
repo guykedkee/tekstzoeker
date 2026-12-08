@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "start": "node server.js",
+    "search": "node cli.js search",
+    "to-bookwidgets": "node cli.js to-bookwidgets",
     "test": "node --test"
   },
   "engines": {

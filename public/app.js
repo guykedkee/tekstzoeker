@@ -7,7 +7,9 @@ const escape = value => String(value || '').replace(/<[^>]*>/g, '').replace(/\s+
 const formatDate = value => Number.isNaN(Date.parse(value)) ? '' : new Intl.DateTimeFormat('nl-BE', { dateStyle: 'medium' }).format(new Date(value));
 
 async function loadSources() {
-  sources = await fetch('/api/sources').then(response => response.json());
+  const response = await fetch('/api/sources');
+  if (!response.ok) throw new Error('Bronnen laden mislukt');
+  sources = await response.json();
   sourceBox.innerHTML = sources.map(source => `<label><input checked type="checkbox" value="${source.id}"><span>${source.name}</span><small>${source.country} · ${source.category} · ${source.note}</small></label>`).join('');
 }
 
@@ -32,11 +34,13 @@ document.querySelector('#search-form').addEventListener('submit', async event =>
   if (!selected.length) return status.textContent = 'Kies minstens één bron.';
   status.textContent = `Zoekt in ${selected.length} bronnen…`; results.replaceChildren();
   try {
-    const data = await fetch(`/api/search?q=${encodeURIComponent(query)}&sources=${selected.join(',')}&minWords=${minWords}`).then(response => response.json());
+    const response = await fetch(`/api/search?q=${encodeURIComponent(query)}&sources=${selected.join(',')}&minWords=${minWords}`);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.error || 'Zoeken mislukt');
     render(data.articles);
     status.textContent = data.articles.length ? `${data.articles.length} resultaten uit ${data.searched} bronnen. Klik door naar het originele artikel.` : 'Geen resultaten gevonden. Probeer een ruimere zoekterm.';
   } catch { status.textContent = 'Zoeken lukte niet. Probeer het opnieuw.'; }
 });
 
 document.querySelector('#select-all').addEventListener('click', () => sourceBox.querySelectorAll('input').forEach(input => input.checked = true));
-loadSources();
+loadSources().catch(() => { status.textContent = 'Bronnen laden lukte niet. Start de server opnieuw.'; });
